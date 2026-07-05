@@ -1,54 +1,49 @@
 <?php
 session_start();
-require_once "../../db.php";
 header('Content-Type: application/json');
+require_once "../../db.php";
 
-// Check login
 if (!isset($_SESSION['user_id'])) {
-    echo json_encode(["success" => false, "message" => "You must be logged in to upload."]);
+    echo json_encode(["success" => false, "message" => "Unauthorized"]);
     exit;
 }
 
-$user_id = $_SESSION['user_id'];
-
-// Check if file is sent
-if (!isset($_FILES['meme_image']) || $_FILES['meme_image']['error'] !== UPLOAD_ERR_OK) {
+// Check for image file
+if (!isset($_FILES['meme_image']) || $_FILES['meme_image']['error'] !== 0) {
     echo json_encode(["success" => false, "message" => "Image upload failed."]);
     exit;
 }
 
-// Validate file type
-$allowed_types = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-$file_type = $_FILES['meme_image']['type'];
+// Sanitize caption
+$caption = isset($_POST['caption']) ? trim($_POST['caption']) : null;
 
-if (!in_array($file_type, $allowed_types)) {
-    echo json_encode(["success" => false, "message" => "Only JPG, PNG, GIF, and WEBP are allowed."]);
+// Validate file type
+$allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+$fileType = mime_content_type($_FILES['meme_image']['tmp_name']);
+
+if (!in_array($fileType, $allowedTypes)) {
+    echo json_encode(["success" => false, "message" => "Invalid image format."]);
     exit;
 }
 
-// Move file to assets/memes/
-$filename = time() . "_" . basename($_FILES['meme_image']['name']);
-$target_dir = "../../uploads/";
-$target_path = $target_dir . $filename;
+// Generate unique filename
+$ext = pathinfo($_FILES['meme_image']['name'], PATHINFO_EXTENSION);
+$filename = uniqid("meme_", true) . "." . $ext;
+$uploadPath = "../../uploads/" . $filename;
+$relativePath = "uploads/" . $filename;
 
-if (!is_dir($target_dir)) {
-    if (!mkdir($target_dir, 0755, true)) {
-        echo json_encode(["success" => false, "message" => "Failed to create uploads directory."]);
-        exit;
-    }
+// Move file
+if (!move_uploaded_file($_FILES['meme_image']['tmp_name'], $uploadPath)) {
+    echo json_encode(["success" => false, "message" => "Failed to save file."]);
+    exit;
 }
 
-if (move_uploaded_file($_FILES['meme_image']['tmp_name'], $target_path)) {
-    $relative_path = "uploads/" . $filename;
+// Insert into DB
+$stmt = $conn->prepare("INSERT INTO memes (user_id, image_path, caption, uploaded_at) VALUES (?, ?, ?, NOW())");
+$stmt->bind_param("iss", $_SESSION['user_id'], $relativePath, $caption);
 
-    // Save to DB
-    $stmt = $conn->prepare("INSERT INTO memes (user_id, image_path) VALUES (?, ?)");
-    $stmt->bind_param("is", $user_id, $relative_path);
-    if ($stmt->execute()) {
-        echo json_encode(["success" => true]);
-    } else {
-        echo json_encode(["success" => false, "message" => "Database insert failed."]);
-    }
+if ($stmt->execute()) {
+    echo json_encode(["success" => true]);
 } else {
-    echo json_encode(["success" => false, "message" => "Failed to move uploaded file."]);
+    echo json_encode(["success" => false, "message" => "DB insert failed."]);
 }

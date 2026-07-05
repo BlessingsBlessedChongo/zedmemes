@@ -87,16 +87,29 @@ FOLDER AND FILE STRUCTURE.
 ---------------------------------------
 
 ZedMemes/
-├── assets/                # jQuery, icons, fonts
-├── css/                   # Tailwind or custom styles
-├── js/                    # Frontend JavaScript logic
+├── assets/Jquery # jQuery, icons, fonts
+          |__jquery-3.7.1.min
+	  |__jquery-3.7,1,slim.min     
+├── css/style.css                  # Tailwind or custom styles
+├── js/main.js                    # Frontend JavaScript logic
 ├── php/
-│   ├── auth/              # Auth endpoints: login, logout, session
-│   ├── meme/              # Meme upload, react, share, download
-│   └── db.php             # DB connection
+│   ├── auth/
+	|_login.php
+	|_logout.php
+	|_register.php             # Auth endpoints: login, logout, session
+│   ├── memes/              # Meme upload, react, share, download
+│   └── fetch.php
+    └──fetch_fresh.php
+    └──fetch_trending.php
+    └──react.php
+    └──upload.php
+├──sql/ schema.sql   # MySQL DB setup
+│ 
+    
+  
 ├── uploads/               # Meme images uploaded
 ├── index.php              # Main UI Single page app
-├── zed_memes_schema.sql   # MySQL DB setup
+├── db.php
 └── README.txt             # This file
 
 ---------------------------------------
